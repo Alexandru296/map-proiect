@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <charconv>
 #include <chrono>
 #include <cstdlib>
 #include <mutex>
@@ -76,6 +77,19 @@ inline bool IsValidEmail(const std::string& email) {
         return false;  // more than one '@'
     }
     return email.find('.', at_pos + 1) != std::string::npos;
+}
+
+/// Converts the id from a URL to an int. Returns nothing if the text is not
+/// a whole number or is too large to fit in an int (such an id cannot exist).
+inline std::optional<int> ParseId(const std::string& text) {
+    int value = 0;
+    const char* first = text.data();
+    const char* last = text.data() + text.size();
+    const auto [end, error] = std::from_chars(first, last, value);
+    if (error != std::errc() || end != last) {
+        return std::nullopt;
+    }
+    return value;
 }
 
 /// Reads an environment variable, falling back when it is missing or empty.

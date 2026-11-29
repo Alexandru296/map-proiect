@@ -117,8 +117,9 @@ int main() {
     
     // GET /contacts/{id} - return one contact
     server.Get(R"(/contacts/(\d+))", [&](const httplib::Request& req, httplib::Response& res) {
-        int id = std::stoi(req.matches[1]);
-        auto contact = store.GetContactById(id);
+        // an id that does not fit in an int cannot exist, so it is treated as not found
+        const auto id = ParseId(req.matches[1]);
+        const auto contact = id ? store.GetContactById(*id) : std::nullopt;
         if (contact) {
             res.set_content(contact->ToJson().dump(), "application/json; charset=utf-8");
         } else {
@@ -129,8 +130,8 @@ int main() {
 
     // delete one contact
     server.Delete(R"(/contacts/(\d+))", [&](const httplib::Request& req, httplib::Response& res) {
-        int id = std::stoi(req.matches[1]);
-        if (store.DeleteContact(id)) {
+        const auto id = ParseId(req.matches[1]);
+        if (id && store.DeleteContact(*id)) {
             res.status = 204;
         } else {
             res.status = 404;

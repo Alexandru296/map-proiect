@@ -313,3 +313,20 @@ TEST_CASE("email without a dot after @ is rejected") {
     // a dot before '@' does not count
     CHECK_FALSE(IsValidEmail("ana.pop@example"));
 }
+
+// ---------- own tests: id parsing ----------
+
+TEST_CASE("valid id is parsed") {
+    CHECK(ParseId("1") == 1);
+    CHECK(ParseId("999") == 999);
+}
+
+TEST_CASE("id too large for an int is rejected") {
+    CHECK_FALSE(ParseId("99999999999").has_value());
+}
+
+TEST_CASE("id that is not a number is rejected") {
+    CHECK_FALSE(ParseId("").has_value());
+    CHECK_FALSE(ParseId("abc").has_value());
+    CHECK_FALSE(ParseId("12abc").has_value());
+}
