@@ -330,3 +330,32 @@ TEST_CASE("id that is not a number is rejected") {
     CHECK_FALSE(ParseId("abc").has_value());
     CHECK_FALSE(ParseId("12abc").has_value());
 }
+
+// ---------- own tests: add with duplicate check ----------
+
+TEST_CASE("try add saves a contact with a new email") {
+    Store store;
+    const auto c = store.TryAddContact("Ana Pop", "ana@example.com", "0722334455", "work");
+    REQUIRE(c.has_value());
+    CHECK(c->id == 1);
+    CHECK(store.GetContactById(1).has_value());
+}
+
+TEST_CASE("try add rejects a duplicate email regardless of case") {
+    Store store;
+    store.TryAddContact("Ana Pop", "ana@example.com", "0722334455", "work");
+
+    const auto duplicate = store.TryAddContact("Ana P.", "Ana@Example.COM", "0733445566", "friends");
+    CHECK_FALSE(duplicate.has_value());
+    CHECK(store.GetStats()["total"] == 1);
+}
+
+TEST_CASE("rejected duplicate does not use up an id") {
+    Store store;
+    store.TryAddContact("Ana Pop", "ana@example.com", "0722334455", "work");
+    store.TryAddContact("Ana P.", "ana@example.com", "0733445566", "friends");
+
+    const auto next = store.TryAddContact("Ion Popescu", "ion@example.com", "0744556677", "family");
+    REQUIRE(next.has_value());
+    CHECK(next->id == 2);
+}

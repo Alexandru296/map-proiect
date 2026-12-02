@@ -120,13 +120,19 @@ public:
     //checks if an email already exists in the contacts list (case-insensitive)
     bool EmailExists(const std::string& email) {
         std::lock_guard<std::mutex> guard(mutex_);
-        std::string target = ToLower(email);
-        for (const auto& c : contacts_) {
-            if (ToLower(c.email) == target) {
-                return true;
-            }
+        return EmailExistsLocked(email);
+    }
+    // Adds a contact only if its email is not used yet. The check and the insert
+    // happen under the same lock, so two requests with the same email cannot both
+    // pass the check. Returns nothing when the email is a duplicate.
+    std::optional<Contact> TryAddContact(const std::string& name, const std::string& email, const std::string& phone, const std::string& category) {
+        std::lock_guard<std::mutex> guard(mutex_);
+        if (EmailExistsLocked(email)) {
+            return std::nullopt;
         }
-        return false;
+        Contact c{next_id_++, name, email, phone, category};
+        contacts_.push_back(c);
+        return c;
     }
     // Adds a new contact to the store and returns it.
     Contact AddContact(const std::string& name, const std::string& email, const std::string& phone, const std::string& category) {
@@ -212,6 +218,17 @@ public:
     }
 
 private:
+    // Same check as EmailExists, for callers that already hold the lock.
+    bool EmailExistsLocked(const std::string& email) const {
+        const std::string target = ToLower(email);
+        for (const auto& c : contacts_) {
+            if (ToLower(c.email) == target) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     std::mutex mutex_;
     int next_id_ = 1;
     std::vector<Contact> contacts_;

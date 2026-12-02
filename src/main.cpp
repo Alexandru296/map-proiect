@@ -82,16 +82,15 @@ int main() {
                 res.set_content(ErrorBody("validation", "invalid email format").dump(), "application/json; charset=utf-8");
                 return;
             }
-            // check if email already exists
-            if (store.EmailExists(email)) {
+            // save the contact; the duplicate email check happens in the same step
+            const auto c = store.TryAddContact(name, email, phone, category);
+            if (!c) {
                 res.status = 409;
                 res.set_content(ErrorBody("conflict", "email already exists").dump(), "application/json; charset=utf-8");
                 return;
             }
-            // adding the cotact
-            Contact c = store.AddContact(name, email, phone, category);
             res.status = 201;
-            res.set_content(c.ToJson().dump(), "application/json; charset=utf-8");
+            res.set_content(c->ToJson().dump(), "application/json; charset=utf-8");
 
         } 
             catch (const std::exception& e) {
